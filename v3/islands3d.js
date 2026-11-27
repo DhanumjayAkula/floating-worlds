@@ -30,6 +30,13 @@ scene.add(hemi, key, key.target, rim, rim.target);
 scene.fog = new THREE.Fog(0x1b2232, 420, 2900);
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+
+// loading bar: app.js fills 0-30%, the models and frames fill the rest
+const bar = document.getElementById('bar');
+let need = 0, have = 0;
+const jobs = [];
+const tick1 = () => { have++; if (bar) bar.style.transform = `scaleX(${.3 + .7 * have / Math.max(1, need)})`; };
+const track = p => { need++; const q = p.then(v => { tick1(); return v; }, e => { tick1(); throw e; }); jobs.push(q.catch(() => {})); return q; };
 const mats = [], turners = [];
 const TURN = window.__turn3d ?? 0.32;   // ~18° turn when an island is clicked
 
@@ -93,7 +100,7 @@ const texLoader = new THREE.TextureLoader();
 async function makeSprite(isl, cfg) {
   for (const c of isl.group.children) if (c.userData.i === undefined) c.visible = false;
   const name = i => cfg.dir + String(i).padStart(3, '0') + '.webp';
-  const texs = await Promise.all([...Array(cfg.n)].map((_, i) => texLoader.loadAsync(name(i))));
+  const texs = await Promise.all([...Array(cfg.n)].map((_, i) => track(texLoader.loadAsync(name(i)))));
   for (const t of texs) { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; }
   const mat = new THREE.MeshBasicMaterial({map: texs[0], alphaTest: 0.5, alphaToCoverage: true});
   grade(mat, isl);
@@ -106,16 +113,19 @@ async function makeSprite(isl, cfg) {
   sprites.push({isl, cfg, mat, holder, texs});
   window.__glbOn = true;
 }
-for (const isl of W.ISLANDS) if (SPR[isl.id]) makeSprite(isl, SPR[isl.id]).catch(e => console.warn('[V3] sprite failed', isl.id, e));
+const spriteJobs = W.ISLANDS.filter(isl => SPR[isl.id]).map(isl => makeSprite(isl, SPR[isl.id]).catch(e => console.warn('[V3] sprite failed', isl.id, e)));
 
+const placeJobs = [];
 for (const isl of W.ISLANDS) {
   if (SPR[isl.id]) continue;
   const url = URLS[isl.id];
   if (!url) continue;
   // old 2D plane art is only a tiny placeholder now: hide it until the model arrives
   for (const c of isl.group.children) if (c.userData.i === undefined) c.visible = false;
-  loader.load(url, g => place(isl, g), undefined, e => console.warn('[V2] model failed', isl.id, e));
+  placeJobs.push(track(loader.loadAsync(url)).then(g => place(isl, g), e => console.warn('[V2] model failed', isl.id, e)));
 }
+// everything placed -> let the loader fade out
+Promise.all([...spriteJobs, ...placeJobs]).then(() => window.__assetsDone && window.__assetsDone());
 
 // follow the Look panel so brightness and sun sliders still work
 (function tick() {

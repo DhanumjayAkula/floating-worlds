@@ -118,6 +118,11 @@ body.diving #look, body.diving #lookBtn{ opacity:0; pointer-events:none; }
 <div id="loader"><div><span class="lab">Entering the sky</span><div id="track"><div id="bar"></div></div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 <script>window.__GLB={kerala:'glb/kerala_v2.glb',stadium:'glb/stadium_v2.glb',concert:'glb/concert_v2.glb',gates:'glb/gates_v2.glb'};window.__GLB_YAW={og:1.25,kerala:-.25,stadium:-.5,concert:-.75,gates:-.25};window.__TURN3D={og:-.873,kerala:-.873,stadium:.873,concert:.873,gates:-.873};window.__turn=1e-6;window.__turn3d=.873;window.__sway=.1;window.__SPRITE={og:{dir:'spr/og/',n:65,deg:90,rest:10,turnDeg:50,fill:.713,fillW:.656,dy:-.02}};window.__diveSec=3.2;window.__GLB_TILT={og:.15,stadium:.2,concert:.12};</script>
+<script>
+// keep "Entering the sky" up until the 3D models and video frames are in (islands3d.js calls __assetsDone)
+window.__assetsP=new Promise(r=>window.__assetsDone=r);
+window.__holdLoader=f=>Promise.race([window.__assetsP,new Promise(r=>setTimeout(r,45000))]).then(()=>setTimeout(f,250));
+</script>
 <script type="module" src="app.js"></script>
 <script type="module" src="islands3d.js"></script>
 </body>
