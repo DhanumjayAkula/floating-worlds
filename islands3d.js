@@ -3,6 +3,7 @@
 // waits for it, lights the scene for PBR meshes and drops a model into each island group.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function world() {
@@ -28,7 +29,7 @@ rim.position.set(520, 70, -880);
 scene.add(hemi, key, key.target, rim, rim.target);
 scene.fog = new THREE.Fog(0x1b2232, 420, 2900);
 
-const loader = new GLTFLoader();
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const mats = [], turners = [];
 const TURN = window.__turn3d ?? 0.32;   // ~18° turn when an island is clicked
 
@@ -83,6 +84,8 @@ function place(isl, gltf) {
 for (const isl of W.ISLANDS) {
   const url = URLS[isl.id];
   if (!url) continue;
+  // old 2D plane art is only a tiny placeholder now: hide it until the model arrives
+  for (const c of isl.group.children) if (c.userData.i === undefined) c.visible = false;
   loader.load(url, g => place(isl, g), undefined, e => console.warn('[V2] model failed', isl.id, e));
 }
 
